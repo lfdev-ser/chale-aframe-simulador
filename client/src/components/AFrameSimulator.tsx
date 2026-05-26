@@ -14,6 +14,18 @@ interface SimulatorData {
   faceLength: number;
   totalArea: number;
   volume: number;
+  wallArea: number;
+  concreteVolume: number;
+  steelWeight: number;
+  epsVolume: number;
+  epsWeight: number;
+}
+
+interface MaterialPrices {
+  concretePerM3: number;
+  steelPerKg: number;
+  epsPerM2: number;
+  accessories: number;
 }
 
 const MIN_BASE = 3.5;
@@ -24,10 +36,23 @@ const MIN_LENGTH = 4.0;
 const MAX_LENGTH = 10.0;
 const MIN_COMFORT = 2.1;
 
+const ICF_CONCRETE_PER_M2 = 0.10;
+const ICF_STEEL_PER_M2 = 4.0;
+const ICF_EPS_PER_M2 = 0.13;
+const ICF_EPS_DENSITY = 22;
+
+const DEFAULT_PRICES: MaterialPrices = {
+  concretePerM3: 500,
+  steelPerKg: 6.0,
+  epsPerM2: 100,
+  accessories: 20,
+};
+
 export default function AFrameSimulator() {
   const [base, setBase] = useState(4.0);
   const [height, setHeight] = useState(5.0);
   const [length, setLength] = useState(5.0);
+  const [prices, setPrices] = useState<MaterialPrices>(DEFAULT_PRICES);
 
   const data = useMemo(() => {
     const b = base / 2;
@@ -54,6 +79,17 @@ export default function AFrameSimulator() {
     const triangleArea = (base * h) / 2;
     const volume = triangleArea * length;
     
+    // Cálculo de área de paredes para ICF
+    const lateralWallArea = 2 * (faceLength * length);
+    const frontalWallArea = 2 * triangleArea;
+    const wallArea = lateralWallArea + frontalWallArea;
+    
+    // Consumo de materiais ICF
+    const concreteVolume = wallArea * ICF_CONCRETE_PER_M2;
+    const steelWeight = wallArea * ICF_STEEL_PER_M2;
+    const epsVolume = wallArea * ICF_EPS_PER_M2;
+    const epsWeight = epsVolume * ICF_EPS_DENSITY;
+    
     return {
       base,
       height,
@@ -64,8 +100,31 @@ export default function AFrameSimulator() {
       faceLength,
       totalArea,
       volume,
+      wallArea,
+      concreteVolume,
+      steelWeight,
+      epsVolume,
+      epsWeight,
     };
   }, [base, height, length]);
+
+  // Cálculo de custos
+  const costs = useMemo(() => {
+    const concreteCost = data.concreteVolume * prices.concretePerM3;
+    const steelCost = data.steelWeight * prices.steelPerKg;
+    const epsCost = data.wallArea * prices.epsPerM2;
+    const accessoriesCost = data.wallArea * prices.accessories;
+    const totalCost = concreteCost + steelCost + epsCost + accessoriesCost;
+    
+    return {
+      concreteCost,
+      steelCost,
+      epsCost,
+      accessoriesCost,
+      totalCost,
+      costPerM2: totalCost / data.wallArea,
+    };
+  }, [data.concreteVolume, data.steelWeight, data.wallArea, prices]);
 
   // Gerar dados para o gráfico de aproveitamento
   const chartData = useMemo(() => {
@@ -306,6 +365,64 @@ export default function AFrameSimulator() {
                 <div className="p-3 bg-[#f5f3f0] rounded-lg">
                   <p className="text-xs text-[#6b6b6b]">Comprimento</p>
                   <p className="text-lg font-bold text-[#15803d]">{data.length.toFixed(2)}m</p>
+                </div>
+              </div>
+
+              {/* Divider */}
+              <div className="border-t border-[#e8e6e1] my-6"></div>
+
+              {/* Materiais ICF */}
+              <h3 className="text-lg font-bold text-[#2d2d2d] mb-4">Materiais ICF</h3>
+
+              <div className="space-y-4">
+                <div className="bg-[#f5f3f0] p-4 rounded-lg">
+                  <p className="text-xs text-[#6b6b6b] mb-1">Área de Paredes</p>
+                  <p className="text-2xl font-bold text-[#15803d]">{data.wallArea.toFixed(2)} m²</p>
+                </div>
+
+                <div className="bg-[#f5f3f0] p-4 rounded-lg">
+                  <p className="text-xs text-[#6b6b6b] mb-1">Concreto Necessário</p>
+                  <p className="text-2xl font-bold text-[#15803d]">{data.concreteVolume.toFixed(2)} m³</p>
+                </div>
+
+                <div className="bg-[#f5f3f0] p-4 rounded-lg">
+                  <p className="text-xs text-[#6b6b6b] mb-1">Aço de Reforço</p>
+                  <p className="text-2xl font-bold text-[#15803d]">{data.steelWeight.toFixed(0)} kg</p>
+                </div>
+
+                <div className="bg-[#f5f3f0] p-4 rounded-lg">
+                  <p className="text-xs text-[#6b6b6b] mb-1">EPS (Isolamento)</p>
+                  <p className="text-2xl font-bold text-[#15803d]">{data.epsVolume.toFixed(2)} m³</p>
+                  <p className="text-xs text-[#6b6b6b] mt-1">({data.epsWeight.toFixed(0)} kg)</p>
+                </div>
+              </div>
+
+              {/* Divider */}
+              <div className="border-t border-[#e8e6e1] my-6"></div>
+
+              {/* Orçamento */}
+              <h3 className="text-lg font-bold text-[#2d2d2d] mb-4">Orçamento Estimado</h3>
+
+              <div className="space-y-3">
+                <div className="flex justify-between items-center p-3 bg-[#f5f3f0] rounded-lg">
+                  <p className="text-sm text-[#6b6b6b]">Concreto</p>
+                  <p className="font-bold text-[#15803d]">R$ {costs.concreteCost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                </div>
+                <div className="flex justify-between items-center p-3 bg-[#f5f3f0] rounded-lg">
+                  <p className="text-sm text-[#6b6b6b]">Aço</p>
+                  <p className="font-bold text-[#15803d]">R$ {costs.steelCost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                </div>
+                <div className="flex justify-between items-center p-3 bg-[#f5f3f0] rounded-lg">
+                  <p className="text-sm text-[#6b6b6b]">EPS + Acessórios</p>
+                  <p className="font-bold text-[#15803d]">R$ {(costs.epsCost + costs.accessoriesCost).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                </div>
+                <div className="flex justify-between items-center p-4 bg-gradient-to-r from-[#15803d] to-[#2d5016] rounded-lg">
+                  <p className="font-bold text-white">Total de Materiais</p>
+                  <p className="text-2xl font-bold text-white">R$ {costs.totalCost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                </div>
+                <div className="flex justify-between items-center p-3 bg-[#fef3c7] rounded-lg">
+                  <p className="text-sm text-[#92400e] font-semibold">Custo por m² de parede</p>
+                  <p className="font-bold text-[#92400e]">R$ {costs.costPerM2.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 </div>
               </div>
             </Card>

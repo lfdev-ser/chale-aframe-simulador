@@ -196,12 +196,14 @@ export default function AFrameSimulator() {
           {/* Action Buttons */}
           <div className="flex gap-3 justify-center mt-6 flex-wrap">
             <button
+              type="button"
               onClick={handleResetSimulation}
               className="px-6 py-2 bg-[#15803d] text-white rounded-lg font-semibold hover:bg-[#0f5c2e] transition-colors"
             >
               ↻ Nova Simulação
             </button>
             <button
+              type="button"
               onClick={handleSaveSimulation}
               className="px-6 py-2 bg-[#d97706] text-white rounded-lg font-semibold hover:bg-[#b45309] transition-colors"
             >
@@ -209,6 +211,7 @@ export default function AFrameSimulator() {
             </button>
             {savedSimulations.length > 0 && (
               <button
+                type="button"
                 onClick={() => setShowSaved(!showSaved)}
                 className="px-6 py-2 bg-[#6366f1] text-white rounded-lg font-semibold hover:bg-[#4f46e5] transition-colors"
               >

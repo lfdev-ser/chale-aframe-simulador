@@ -7,21 +7,27 @@ import { ArrowRight, Ruler, Home } from 'lucide-react';
 interface SimulatorData {
   base: number;
   height: number;
+  length: number;
   angle: number;
   usefulWidth: number;
   utilization: number;
   faceLength: number;
+  totalArea: number;
+  volume: number;
 }
 
 const MIN_BASE = 3.5;
 const MAX_BASE = 6.0;
 const MIN_HEIGHT = 3.0;
 const MAX_HEIGHT = 7.0;
+const MIN_LENGTH = 4.0;
+const MAX_LENGTH = 10.0;
 const MIN_COMFORT = 2.1;
 
 export default function AFrameSimulator() {
   const [base, setBase] = useState(4.0);
   const [height, setHeight] = useState(5.0);
+  const [length, setLength] = useState(5.0);
 
   const data = useMemo(() => {
     const b = base / 2;
@@ -41,15 +47,25 @@ export default function AFrameSimulator() {
     // Aproveitamento percentual
     const utilization = (usefulWidth / base) * 100;
     
+    // Área total do piso
+    const totalArea = base * length;
+    
+    // Volume aproximado (triângulo * comprimento)
+    const triangleArea = (base * h) / 2;
+    const volume = triangleArea * length;
+    
     return {
       base,
       height,
+      length,
       angle: angleDeg,
       usefulWidth,
       utilization,
       faceLength,
+      totalArea,
+      volume,
     };
-  }, [base, height]);
+  }, [base, height, length]);
 
   // Gerar dados para o gráfico de aproveitamento
   const chartData = useMemo(() => {
@@ -118,6 +134,23 @@ export default function AFrameSimulator() {
                 <p className="text-xs text-[#6b6b6b] mt-2">Recomendado: 5,00 m</p>
               </div>
 
+              {/* Length Slider */}
+              <div className="mb-8">
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-semibold text-[#2d2d2d]">Comprimento</label>
+                  <span className="text-lg font-bold text-[#15803d]">{length.toFixed(2)} m</span>
+                </div>
+                <Slider
+                  value={[length]}
+                  onValueChange={(value) => setLength(value[0])}
+                  min={MIN_LENGTH}
+                  max={MAX_LENGTH}
+                  step={0.1}
+                  className="w-full"
+                />
+                <p className="text-xs text-[#6b6b6b] mt-2">Recomendado: 5,00 m - 6,00 m</p>
+              </div>
+
               {/* Divider */}
               <div className="border-t border-[#e8e6e1] my-6"></div>
 
@@ -143,6 +176,16 @@ export default function AFrameSimulator() {
                 <div className="bg-gradient-to-r from-[#15803d] to-[#2d5016] p-4 rounded-lg">
                   <p className="text-xs text-white mb-1">Aproveitamento do Piso</p>
                   <p className="text-2xl font-bold text-white">{data.utilization.toFixed(1)}%</p>
+                </div>
+
+                <div className="bg-[#f5f3f0] p-4 rounded-lg">
+                  <p className="text-xs text-[#6b6b6b] mb-1">Área Total do Piso</p>
+                  <p className="text-2xl font-bold text-[#15803d]">{data.totalArea.toFixed(2)} m²</p>
+                </div>
+
+                <div className="bg-[#f5f3f0] p-4 rounded-lg">
+                  <p className="text-xs text-[#6b6b6b] mb-1">Volume Aproximado</p>
+                  <p className="text-2xl font-bold text-[#15803d]">{data.volume.toFixed(2)} m³</p>
                 </div>
               </div>
 
@@ -251,7 +294,7 @@ export default function AFrameSimulator() {
                   </text>
                 </svg>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-4 text-center">
+              <div className="mt-6 grid grid-cols-3 gap-4 text-center">
                 <div className="p-3 bg-[#f5f3f0] rounded-lg">
                   <p className="text-xs text-[#6b6b6b]">Ângulo</p>
                   <p className="text-lg font-bold text-[#15803d]">{data.angle.toFixed(1)}°</p>
@@ -259,6 +302,10 @@ export default function AFrameSimulator() {
                 <div className="p-3 bg-[#f5f3f0] rounded-lg">
                   <p className="text-xs text-[#6b6b6b]">Largura Útil</p>
                   <p className="text-lg font-bold text-[#15803d]">{data.usefulWidth.toFixed(2)}m</p>
+                </div>
+                <div className="p-3 bg-[#f5f3f0] rounded-lg">
+                  <p className="text-xs text-[#6b6b6b]">Comprimento</p>
+                  <p className="text-lg font-bold text-[#15803d]">{data.length.toFixed(2)}m</p>
                 </div>
               </div>
             </Card>

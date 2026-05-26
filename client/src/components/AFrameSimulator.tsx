@@ -70,6 +70,9 @@ export default function AFrameSimulator() {
     setHeight(5.0);
     setLength(5.0);
     setPrices(DEFAULT_PRICES);
+    setShowSaved(false);
+    // Força re-renderização
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSaveSimulation = () => {
@@ -265,6 +268,7 @@ export default function AFrameSimulator() {
                   <span className="text-lg font-bold text-[#15803d]">{base.toFixed(2)} m</span>
                 </div>
                 <Slider
+                  key={`base-${base}`}
                   value={[base]}
                   onValueChange={(value) => setBase(value[0])}
                   min={MIN_BASE}
@@ -282,6 +286,7 @@ export default function AFrameSimulator() {
                   <span className="text-lg font-bold text-[#15803d]">{height.toFixed(2)} m</span>
                 </div>
                 <Slider
+                  key={`height-${height}`}
                   value={[height]}
                   onValueChange={(value) => setHeight(value[0])}
                   min={MIN_HEIGHT}
@@ -299,6 +304,7 @@ export default function AFrameSimulator() {
                   <span className="text-lg font-bold text-[#15803d]">{length.toFixed(2)} m</span>
                 </div>
                 <Slider
+                  key={`length-${length}`}
                   value={[length]}
                   onValueChange={(value) => setLength(value[0])}
                   min={MIN_LENGTH}

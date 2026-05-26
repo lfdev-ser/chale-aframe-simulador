@@ -28,6 +28,15 @@ interface MaterialPrices {
   accessories: number;
 }
 
+interface SavedSimulation {
+  id: string;
+  name: string;
+  base: number;
+  height: number;
+  length: number;
+  timestamp: number;
+}
+
 const MIN_BASE = 3.5;
 const MAX_BASE = 6.0;
 const MIN_HEIGHT = 3.0;
@@ -53,6 +62,38 @@ export default function AFrameSimulator() {
   const [height, setHeight] = useState(5.0);
   const [length, setLength] = useState(5.0);
   const [prices, setPrices] = useState<MaterialPrices>(DEFAULT_PRICES);
+  const [savedSimulations, setSavedSimulations] = useState<SavedSimulation[]>([]);
+  const [showSaved, setShowSaved] = useState(false);
+
+  const handleResetSimulation = () => {
+    setBase(4.0);
+    setHeight(5.0);
+    setLength(5.0);
+    setPrices(DEFAULT_PRICES);
+  };
+
+  const handleSaveSimulation = () => {
+    const newSimulation: SavedSimulation = {
+      id: Date.now().toString(),
+      name: `Simulação ${new Date().toLocaleDateString('pt-BR')} - ${base.toFixed(2)}x${height.toFixed(2)}x${length.toFixed(2)}m`,
+      base,
+      height,
+      length,
+      timestamp: Date.now(),
+    };
+    setSavedSimulations([...savedSimulations, newSimulation]);
+  };
+
+  const handleLoadSimulation = (sim: SavedSimulation) => {
+    setBase(sim.base);
+    setHeight(sim.height);
+    setLength(sim.length);
+    setShowSaved(false);
+  };
+
+  const handleDeleteSimulation = (id: string) => {
+    setSavedSimulations(savedSimulations.filter(sim => sim.id !== id));
+  };
 
   const data = useMemo(() => {
     const b = base / 2;
@@ -151,7 +192,62 @@ export default function AFrameSimulator() {
             <h1 className="text-4xl font-bold text-[#2d2d2d]">Simulador de Chalé A-frame</h1>
           </div>
           <p className="text-lg text-[#6b6b6b]">Explore as dimensões ideais para seu projeto</p>
+          
+          {/* Action Buttons */}
+          <div className="flex gap-3 justify-center mt-6 flex-wrap">
+            <button
+              onClick={handleResetSimulation}
+              className="px-6 py-2 bg-[#15803d] text-white rounded-lg font-semibold hover:bg-[#0f5c2e] transition-colors"
+            >
+              ↻ Nova Simulação
+            </button>
+            <button
+              onClick={handleSaveSimulation}
+              className="px-6 py-2 bg-[#d97706] text-white rounded-lg font-semibold hover:bg-[#b45309] transition-colors"
+            >
+              💾 Salvar Simulação
+            </button>
+            {savedSimulations.length > 0 && (
+              <button
+                onClick={() => setShowSaved(!showSaved)}
+                className="px-6 py-2 bg-[#6366f1] text-white rounded-lg font-semibold hover:bg-[#4f46e5] transition-colors"
+              >
+                📊 Simulações Salvas ({savedSimulations.length})
+              </button>
+            )}
+          </div>
         </div>
+        
+        {/* Saved Simulations Panel */}
+        {showSaved && savedSimulations.length > 0 && (
+          <div className="mb-8 p-6 bg-white rounded-lg shadow-md border-l-4 border-[#6366f1]">
+            <h2 className="text-xl font-bold text-[#2d2d2d] mb-4">Simulações Salvas</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {savedSimulations.map((sim) => (
+                <div key={sim.id} className="p-4 bg-[#f5f3f0] rounded-lg border border-[#e8e6e1]">
+                  <p className="font-semibold text-[#2d2d2d] mb-2 text-sm">{sim.name}</p>
+                  <p className="text-xs text-[#6b6b6b] mb-3">
+                    {sim.base.toFixed(2)}m × {sim.height.toFixed(2)}m × {sim.length.toFixed(2)}m
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleLoadSimulation(sim)}
+                      className="flex-1 px-3 py-2 bg-[#15803d] text-white text-xs rounded hover:bg-[#0f5c2e] transition-colors"
+                    >
+                      Carregar
+                    </button>
+                    <button
+                      onClick={() => handleDeleteSimulation(sim.id)}
+                      className="flex-1 px-3 py-2 bg-[#dc2626] text-white text-xs rounded hover:bg-[#b91c1c] transition-colors"
+                    >
+                      Deletar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Painel de Controle */}

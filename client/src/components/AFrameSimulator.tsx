@@ -1,0 +1,303 @@
+import { useState, useMemo } from 'react';
+import { Slider } from '@/components/ui/slider';
+import { Card } from '@/components/ui/card';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { ArrowRight, Ruler, Home } from 'lucide-react';
+
+interface SimulatorData {
+  base: number;
+  height: number;
+  angle: number;
+  usefulWidth: number;
+  utilization: number;
+  faceLength: number;
+}
+
+const MIN_BASE = 3.5;
+const MAX_BASE = 6.0;
+const MIN_HEIGHT = 3.0;
+const MAX_HEIGHT = 7.0;
+const MIN_COMFORT = 2.1;
+
+export default function AFrameSimulator() {
+  const [base, setBase] = useState(4.0);
+  const [height, setHeight] = useState(5.0);
+
+  const data = useMemo(() => {
+    const b = base / 2;
+    const h = height;
+    
+    // Ângulo em graus
+    const angleRad = Math.atan(h / b);
+    const angleDeg = (angleRad * 180) / Math.PI;
+    
+    // Comprimento da face inclinada
+    const faceLength = Math.sqrt(b * b + h * h);
+    
+    // Largura útil
+    const usefulWidthHalf = (b * (h - MIN_COMFORT)) / h;
+    const usefulWidth = usefulWidthHalf * 2;
+    
+    // Aproveitamento percentual
+    const utilization = (usefulWidth / base) * 100;
+    
+    return {
+      base,
+      height,
+      angle: angleDeg,
+      usefulWidth,
+      utilization,
+      faceLength,
+    };
+  }, [base, height]);
+
+  // Gerar dados para o gráfico de aproveitamento
+  const chartData = useMemo(() => {
+    const heights = Array.from({ length: 41 }, (_, i) => 3.0 + i * 0.1);
+    return heights.map((h) => {
+      const b = base / 2;
+      const usefulWidthHalf = (b * (h - MIN_COMFORT)) / h;
+      const usefulWidth = usefulWidthHalf * 2;
+      const util = (usefulWidth / base) * 100;
+      return {
+        height: parseFloat(h.toFixed(1)),
+        utilization: parseFloat(util.toFixed(1)),
+      };
+    });
+  }, [base]);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-[#faf8f3] via-[#f5f3f0] to-[#faf8f3] py-12 px-4">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-12 text-center">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <Home className="w-8 h-8 text-[#15803d]" />
+            <h1 className="text-4xl font-bold text-[#2d2d2d]">Simulador de Chalé A-frame</h1>
+          </div>
+          <p className="text-lg text-[#6b6b6b]">Explore as dimensões ideais para seu projeto</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Painel de Controle */}
+          <div className="lg:col-span-1">
+            <Card className="p-8 bg-white border-[#e8e6e1] shadow-lg rounded-2xl">
+              <h2 className="text-2xl font-bold text-[#2d2d2d] mb-6">Dimensões</h2>
+              
+              {/* Base Slider */}
+              <div className="mb-8">
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-semibold text-[#2d2d2d]">Largura da Base</label>
+                  <span className="text-lg font-bold text-[#15803d]">{base.toFixed(2)} m</span>
+                </div>
+                <Slider
+                  value={[base]}
+                  onValueChange={(value) => setBase(value[0])}
+                  min={MIN_BASE}
+                  max={MAX_BASE}
+                  step={0.1}
+                  className="w-full"
+                />
+                <p className="text-xs text-[#6b6b6b] mt-2">Recomendado: 4,00 m</p>
+              </div>
+
+              {/* Height Slider */}
+              <div className="mb-8">
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-semibold text-[#2d2d2d]">Altura da Cumeeira</label>
+                  <span className="text-lg font-bold text-[#15803d]">{height.toFixed(2)} m</span>
+                </div>
+                <Slider
+                  value={[height]}
+                  onValueChange={(value) => setHeight(value[0])}
+                  min={MIN_HEIGHT}
+                  max={MAX_HEIGHT}
+                  step={0.1}
+                  className="w-full"
+                />
+                <p className="text-xs text-[#6b6b6b] mt-2">Recomendado: 5,00 m</p>
+              </div>
+
+              {/* Divider */}
+              <div className="border-t border-[#e8e6e1] my-6"></div>
+
+              {/* Resultados */}
+              <h3 className="text-lg font-bold text-[#2d2d2d] mb-4">Resultados</h3>
+              
+              <div className="space-y-4">
+                <div className="bg-[#f5f3f0] p-4 rounded-lg">
+                  <p className="text-xs text-[#6b6b6b] mb-1">Ângulo de Inclinação</p>
+                  <p className="text-2xl font-bold text-[#15803d]">{data.angle.toFixed(1)}°</p>
+                </div>
+
+                <div className="bg-[#f5f3f0] p-4 rounded-lg">
+                  <p className="text-xs text-[#6b6b6b] mb-1">Comprimento da Face</p>
+                  <p className="text-2xl font-bold text-[#15803d]">{data.faceLength.toFixed(2)} m</p>
+                </div>
+
+                <div className="bg-[#f5f3f0] p-4 rounded-lg">
+                  <p className="text-xs text-[#6b6b6b] mb-1">Largura Útil (2,10m)</p>
+                  <p className="text-2xl font-bold text-[#15803d]">{data.usefulWidth.toFixed(2)} m</p>
+                </div>
+
+                <div className="bg-gradient-to-r from-[#15803d] to-[#2d5016] p-4 rounded-lg">
+                  <p className="text-xs text-white mb-1">Aproveitamento do Piso</p>
+                  <p className="text-2xl font-bold text-white">{data.utilization.toFixed(1)}%</p>
+                </div>
+              </div>
+
+              {/* Recomendação */}
+              <div className="mt-6 p-4 bg-[#fef3c7] border border-[#fcd34d] rounded-lg">
+                <p className="text-sm text-[#92400e]">
+                  <strong>💡 Dica:</strong> Para máximo conforto, mantenha o aproveitamento acima de 55%.
+                </p>
+              </div>
+            </Card>
+          </div>
+
+          {/* Visualizações */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Gráfico de Aproveitamento */}
+            <Card className="p-8 bg-white border-[#e8e6e1] shadow-lg rounded-2xl">
+              <h3 className="text-xl font-bold text-[#2d2d2d] mb-4">Aproveitamento vs Altura</h3>
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e8e6e1" />
+                  <XAxis 
+                    dataKey="height" 
+                    stroke="#6b6b6b"
+                    label={{ value: 'Altura da Cumeeira (m)', position: 'insideBottomRight', offset: -5 }}
+                  />
+                  <YAxis 
+                    stroke="#6b6b6b"
+                    label={{ value: 'Aproveitamento (%)', angle: -90, position: 'insideLeft' }}
+                  />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e8e6e1' }}
+                    formatter={(value) => `${value.toFixed(1)}%`}
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="utilization" 
+                    stroke="#15803d" 
+                    dot={false}
+                    strokeWidth={3}
+                    isAnimationActive={true}
+                  />
+                  {/* Marcador do valor atual */}
+                  <Line
+                    type="monotone"
+                    dataKey="utilization"
+                    stroke="#d97706"
+                    strokeWidth={2}
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </Card>
+
+            {/* Visualização 2D do Corte Transversal */}
+            <Card className="p-8 bg-white border-[#e8e6e1] shadow-lg rounded-2xl">
+              <h3 className="text-xl font-bold text-[#2d2d2d] mb-6">Corte Transversal</h3>
+              <div className="flex justify-center">
+                <svg width="400" height="300" viewBox="0 0 400 300" className="drop-shadow-lg">
+                  {/* Radier */}
+                  <rect x="50" y="200" width="300" height="20" fill="#8b6f47" stroke="#6b5a3a" strokeWidth="2" />
+                  
+                  {/* Piso */}
+                  <line x1="50" y1="200" x2="350" y2="200" stroke="#6b5a3a" strokeWidth="2" />
+                  
+                  {/* Paredes/Telhado A-frame */}
+                  <polygon 
+                    points="50,200 200,50 350,200" 
+                    fill="none" 
+                    stroke="#15803d" 
+                    strokeWidth="3"
+                  />
+                  
+                  {/* Preenchimento do A-frame */}
+                  <polygon 
+                    points="50,200 200,50 350,200" 
+                    fill="#d4e8d4" 
+                    opacity="0.3"
+                  />
+                  
+                  {/* Linha de pé-direito mínimo */}
+                  <line 
+                    x1="50" 
+                    y1={200 - (MIN_COMFORT / data.height) * 150} 
+                    x2="350" 
+                    y2={200 - (MIN_COMFORT / data.height) * 150} 
+                    stroke="#d97706" 
+                    strokeWidth="2" 
+                    strokeDasharray="5,5"
+                  />
+                  
+                  {/* Cumeeira */}
+                  <circle cx="200" cy="50" r="4" fill="#15803d" />
+                  
+                  {/* Dimensões */}
+                  <text x="200" y="30" textAnchor="middle" fontSize="12" fill="#2d2d2d" fontWeight="bold">
+                    {height.toFixed(2)}m
+                  </text>
+                  <text x="20" y="210" textAnchor="middle" fontSize="12" fill="#2d2d2d" fontWeight="bold">
+                    {base.toFixed(2)}m
+                  </text>
+                  
+                  {/* Legenda de pé-direito */}
+                  <text x="360" y={200 - (MIN_COMFORT / data.height) * 150} fontSize="11" fill="#d97706" fontWeight="bold">
+                    2.10m
+                  </text>
+                </svg>
+              </div>
+              <div className="mt-6 grid grid-cols-2 gap-4 text-center">
+                <div className="p-3 bg-[#f5f3f0] rounded-lg">
+                  <p className="text-xs text-[#6b6b6b]">Ângulo</p>
+                  <p className="text-lg font-bold text-[#15803d]">{data.angle.toFixed(1)}°</p>
+                </div>
+                <div className="p-3 bg-[#f5f3f0] rounded-lg">
+                  <p className="text-xs text-[#6b6b6b]">Largura Útil</p>
+                  <p className="text-lg font-bold text-[#15803d]">{data.usefulWidth.toFixed(2)}m</p>
+                </div>
+              </div>
+            </Card>
+          </div>
+        </div>
+
+        {/* Informações Normativas */}
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="p-6 bg-white border-[#e8e6e1] shadow-lg rounded-2xl">
+            <div className="flex items-start gap-4">
+              <Ruler className="w-6 h-6 text-[#15803d] mt-1 flex-shrink-0" />
+              <div>
+                <h4 className="font-bold text-[#2d2d2d] mb-2">Pé-direito Mínimo</h4>
+                <p className="text-sm text-[#6b6b6b]">NBR 15575 recomenda 2,40m para permanência prolongada e 2,10m para transição.</p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6 bg-white border-[#e8e6e1] shadow-lg rounded-2xl">
+            <div className="flex items-start gap-4">
+              <ArrowRight className="w-6 h-6 text-[#15803d] mt-1 flex-shrink-0" />
+              <div>
+                <h4 className="font-bold text-[#2d2d2d] mb-2">Ângulo Ideal</h4>
+                <p className="text-sm text-[#6b6b6b]">Entre 66° e 68° garante bom escoamento de água e visual estético.</p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6 bg-white border-[#e8e6e1] shadow-lg rounded-2xl">
+            <div className="flex items-start gap-4">
+              <Home className="w-6 h-6 text-[#15803d] mt-1 flex-shrink-0" />
+              <div>
+                <h4 className="font-bold text-[#2d2d2d] mb-2">Recomendação</h4>
+                <p className="text-sm text-[#6b6b6b]">Base 4,00m com altura 5,00m oferece excelente equilíbrio entre conforto e design.</p>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

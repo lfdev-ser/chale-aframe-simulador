@@ -61,6 +61,7 @@ export default function AFrameSimulator() {
   const [base, setBase] = useState(4.0);
   const [height, setHeight] = useState(5.0);
   const [length, setLength] = useState(5.0);
+  const [resetTrigger, setResetTrigger] = useState(0);
   const [prices, setPrices] = useState<MaterialPrices>(DEFAULT_PRICES);
   const [savedSimulations, setSavedSimulations] = useState<SavedSimulation[]>([]);
   const [showSaved, setShowSaved] = useState(false);
@@ -71,7 +72,7 @@ export default function AFrameSimulator() {
     setLength(5.0);
     setPrices(DEFAULT_PRICES);
     setShowSaved(false);
-    // Força re-renderização
+    setResetTrigger((trigger) => trigger + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -268,7 +269,7 @@ export default function AFrameSimulator() {
                   <span className="text-lg font-bold text-[#15803d]">{base.toFixed(2)} m</span>
                 </div>
                 <Slider
-                  key={`base-${base}`}
+                  key={`base-${resetTrigger}`}
                   value={[base]}
                   onValueChange={(value) => setBase(value[0])}
                   min={MIN_BASE}
@@ -286,7 +287,7 @@ export default function AFrameSimulator() {
                   <span className="text-lg font-bold text-[#15803d]">{height.toFixed(2)} m</span>
                 </div>
                 <Slider
-                  key={`height-${height}`}
+                  key={`height-${resetTrigger}`}
                   value={[height]}
                   onValueChange={(value) => setHeight(value[0])}
                   min={MIN_HEIGHT}
@@ -304,7 +305,7 @@ export default function AFrameSimulator() {
                   <span className="text-lg font-bold text-[#15803d]">{length.toFixed(2)} m</span>
                 </div>
                 <Slider
-                  key={`length-${length}`}
+                  key={`length-${resetTrigger}`}
                   value={[length]}
                   onValueChange={(value) => setLength(value[0])}
                   min={MIN_LENGTH}
@@ -381,7 +382,10 @@ export default function AFrameSimulator() {
                   />
                   <Tooltip 
                     contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e8e6e1' }}
-                    formatter={(value) => `${value.toFixed(1)}%`}
+                    formatter={(value) => {
+                      const numericValue = Array.isArray(value) ? value[0] : value;
+                      return `${Number(numericValue).toFixed(1)}%`;
+                    }}
                   />
                   <Line 
                     type="monotone" 
